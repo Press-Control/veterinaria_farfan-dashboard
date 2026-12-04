@@ -11,3 +11,13 @@ export async function PATCH(request, { params }) {
     return responderError(error);
   }
 }
+
+export async function PUT(request, { params }) {
+  try {
+    const { id } = await params;
+    const cuerpo = await leerJSON(request);
+    return Response.json(crearAgenda().actualizarCita(id, cuerpo));
+  } catch (error) {
+    return responderError(error);
+  }
+}

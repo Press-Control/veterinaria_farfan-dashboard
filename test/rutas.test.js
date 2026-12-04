@@ -5,7 +5,7 @@ import { GET as getClientes, POST as postCliente } from '../src/app/api/clientes
 import { GET as getMascotas, POST as postMascota } from '../src/app/api/mascotas/route.js';
 import { GET as getVeterinarios } from '../src/app/api/veterinarios/route.js';
 import { GET as getCitas, POST as postCita } from '../src/app/api/citas/route.js';
-import { PATCH as patchCita } from '../src/app/api/citas/[id]/route.js';
+import { PATCH as patchCita, PUT as putCita } from '../src/app/api/citas/[id]/route.js';
 import { GET as getHistorial } from '../src/app/api/historial/[mascotaId]/route.js';
 
 // Todas las rutas leen y escriben en una copia temporal de data/.
@@ -83,4 +83,18 @@ test('PATCH /citas/[id] responde 200, 400 por transición inválida y 404 si no 
   assert.equal((await patch(creada.id, JSON.stringify({ accion: 'borrar' }))).status, 400);
   assert.equal((await patch(creada.id, 'no es json')).status, 400);
   assert.equal((await patch('cit-999', JSON.stringify({ accion: 'confirmar' }))).status, 404);
+});
+
+test('PUT /citas/[id] responde 200, 400, 404 y 409', async () => {
+  const a = await (await enviar(JSON.stringify({ ...cita, fechaHora: '2027-04-01T09:00:00' }))).json();
+  const b = await (await enviar(JSON.stringify({ ...cita, fechaHora: '2027-04-01T11:00:00' }))).json();
+  const put = (id, cuerpo) => putCita(json('PUT', cuerpo), { params: Promise.resolve({ id }) });
+  const ok = await put(a.id, JSON.stringify({ motivo: 'Editada', fechaHora: '2027-04-01T09:15:00' }));
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).motivo, 'Editada');
+  assert.equal((await put(a.id, JSON.stringify({ motivo: '' }))).status, 400);
+  assert.equal((await put(a.id, JSON.stringify({ estado: 'Cancelada' }))).status, 400);
+  assert.equal((await put(a.id, 'no es json')).status, 400);
+  assert.equal((await put('cit-999', JSON.stringify({}))).status, 404);
+  assert.equal((await put(b.id, JSON.stringify({ fechaHora: '2027-04-01T09:10:00' }))).status, 409);
 });

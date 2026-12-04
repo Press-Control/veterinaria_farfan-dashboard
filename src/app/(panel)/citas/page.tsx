@@ -1,10 +1,9 @@
-import { Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import PageHeader from '@/components/vet/PageHeader';
 import EstadoCitaBadge from '@/components/vet/EstadoCitaBadge';
 import AccionesCita from '@/components/vet/AccionesCita';
+import CitaDialog from '@/components/vet/CitaDialog';
 import { Suspense } from 'react';
 import { buscarPorId, obtenerCitas, obtenerMascotas, obtenerVeterinarios } from '@/lib/api';
 import { formatoFechaHora, nombreServicio } from '@/lib/format';
@@ -24,17 +23,15 @@ async function ContenidoCitas() {
     obtenerVeterinarios(),
   ]);
   const ordenadas = [...citas].sort((a, b) => a.fechaHora.localeCompare(b.fechaHora));
+  const opcionesMascotas = mascotas.map((m) => ({ id: m.id, nombre: `${m.nombre} (${m.especie})` }));
+  const opcionesVets = veterinarios.map((v) => ({ id: v.id, nombre: `${v.nombre} ${v.apellidos}` }));
 
   return (
     <>
       <PageHeader
         title="Citas"
         description="Agenda: Pendiente → Confirmada → Completada o Cancelada"
-        actions={
-          <Button disabled>
-            <Plus /> Agendar cita
-          </Button>
-        }
+        actions={<CitaDialog mascotas={opcionesMascotas} veterinarios={opcionesVets} />}
       />
       <Card>
         <CardContent>
@@ -66,7 +63,12 @@ async function ContenidoCitas() {
                       <EstadoCitaBadge estado={c.estado} />
                     </TableCell>
                     <TableCell>
-                      <AccionesCita id={c.id} estado={c.estado} />
+                      <div className="flex items-start gap-1">
+                        <AccionesCita id={c.id} estado={c.estado} />
+                        {(c.estado === 'Pendiente' || c.estado === 'Confirmada') && (
+                          <CitaDialog mascotas={opcionesMascotas} veterinarios={opcionesVets} cita={c} />
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );

@@ -164,3 +164,80 @@ test('cambiarEstado rechaza una acción desconocida o ausente con ValidacionErro
     assert.throws(() => agenda.cambiarEstado('cit-1', accion), ValidacionError);
   }
 });
+
+test('actualizarCita cambia los campos editables, conserva el estado y guarda', () => {
+  const carpeta = copiarDatos();
+  const agenda = new AgendaService(carpeta);
+  const { id } = agenda.crearCita(nuevaCita);
+  agenda.cambiarEstado(id, 'confirmar');
+  const editada = agenda.actualizarCita(id, {
+    fechaHora: '2027-01-11T12:00:00',
+    duracionMin: 45,
+    veterinarioId: 'vet-2',
+    servicio: 'Cirugia',
+    motivo: 'Cambio',
+  });
+  assert.equal(editada.estado, 'Confirmada');
+  assert.equal(editada.mascotaId, 'mas-1');
+  assert.equal(editada.duracionMin, 45);
+  const guardada = new AgendaService(carpeta).listarCitas().find((c) => c.id === id);
+  assert.deepEqual(guardada, editada);
+});
+
+test('actualizarCita valida con Cita: motivo vacío, servicio y duración inválidos', () => {
+  const agenda = new AgendaService(copiarDatos());
+  const { id } = agenda.crearCita(nuevaCita);
+  assert.throws(() => agenda.actualizarCita(id, { motivo: ' ' }), ValidacionError);
+  assert.throws(() => agenda.actualizarCita(id, { servicio: 'Magia' }), ValidacionError);
+  assert.throws(() => agenda.actualizarCita(id, { duracionMin: -5 }), ValidacionError);
+  assert.equal(agenda.listarCitas().find((c) => c.id === id).motivo, nuevaCita.motivo);
+});
+
+test('actualizarCita no deja editar estado, mascota ni id', () => {
+  const agenda = new AgendaService(copiarDatos());
+  const { id } = agenda.crearCita(nuevaCita);
+  assert.throws(() => agenda.actualizarCita(id, { estado: 'Completada' }), ValidacionError);
+  assert.throws(() => agenda.actualizarCita(id, { mascotaId: 'mas-2' }), ValidacionError);
+  assert.throws(() => agenda.actualizarCita(id, 'texto'), ValidacionError);
+  // reenviar el mismo valor de un campo no editable sí se tolera
+  assert.equal(agenda.actualizarCita(id, { estado: 'Pendiente', motivo: 'Otro' }).motivo, 'Otro');
+});
+
+test('actualizarCita rechaza citas Completada o Cancelada', () => {
+  const agenda = new AgendaService(copiarDatos());
+  const { id } = agenda.crearCita(nuevaCita);
+  agenda.cambiarEstado(id, 'cancelar');
+  assert.throws(() => agenda.actualizarCita(id, { motivo: 'X' }), ValidacionError);
+});
+
+test('actualizarCita excluye la propia cita al revisar empalmes', () => {
+  const agenda = new AgendaService(copiarDatos());
+  const { id } = agenda.crearCita(nuevaCita);
+  // se mueve 15 min: se traslapa con su versión anterior, pero eso no es conflicto
+  const movida = agenda.actualizarCita(id, { fechaHora: '2027-01-10T10:15:00' });
+  assert.equal(movida.fechaHora, '2027-01-10T10:15:00');
+  // misma hora y mismo veterinario: guardar sin cambios no choca consigo misma
+  assert.equal(agenda.actualizarCita(id, {}).id, id);
+});
+
+test('actualizarCita rechaza empalmes con otra cita (409) pero no con canceladas', () => {
+  const agenda = new AgendaService(copiarDatos());
+  const a = agenda.crearCita(nuevaCita);
+  const b = agenda.crearCita({ ...nuevaCita, fechaHora: '2027-01-10T12:00:00' });
+  assert.throws(
+    () => agenda.actualizarCita(b.id, { fechaHora: '2027-01-10T10:10:00' }),
+    (e) => e instanceof ConflictoError && e.statusCode === 409,
+  );
+  // cambiar de veterinario también se revisa
+  const c = agenda.crearCita({ ...nuevaCita, veterinarioId: 'vet-2' });
+  assert.throws(() => agenda.actualizarCita(c.id, { veterinarioId: 'vet-1' }), ConflictoError);
+  agenda.cambiarEstado(a.id, 'cancelar');
+  assert.equal(agenda.actualizarCita(b.id, { fechaHora: '2027-01-10T10:10:00' }).id, b.id);
+});
+
+test('actualizarCita con id o veterinario inexistente lanza NoEncontradoError', () => {
+  const agenda = new AgendaService(copiarDatos());
+  const { id } = agenda.crearCita(nuevaCita);
+  assert.throws(() => agenda.actualizarCita('cit-999', {}), NoEncontradoError);
+  assert.throws(() => agenda.actualizarCita(id, { veterinarioId: 'vet-999' }), NoEncontradoError);
+});
