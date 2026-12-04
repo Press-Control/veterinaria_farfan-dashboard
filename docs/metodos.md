@@ -100,12 +100,16 @@ Funciones sueltas, no es clase. Todas lanzan `ValidacionError`.
 | AgendaService | `constructor(carpetaDatos)` | público | Abre `citas.json` con un Repositorio. |
 | AgendaService | `listarCitas()` | público | Devuelve las citas validadas con `Cita`. |
 | AgendaService | `crearCita(datos)` | público | Valida con `Cita`, rechaza empalmes (`ConflictoError`) y guarda con id nuevo. |
+| AgendaService | `cambiarEstado(id, accion)` | público | `accion` es `confirmar`, `cancelar` o `completar` (si no, `ValidacionError`). Busca la cita (`NoEncontradoError`), llama al método de `Cita` (que valida la transición), guarda con `Repositorio.guardar` y devuelve la cita actualizada. |
 | AgendaService | `#generarId(citas)` | privado | Devuelve `cit-<número más alto + 1>`. |
 | ClinicaService | `constructor(carpetaDatos)` | público | Abre clientes, mascotas, veterinarios y `consultas.json`. |
 | ClinicaService | `listarClientes()` | público | Clientes con el arreglo `mascotas` (objetos) además de `mascotaIds`. |
+| ClinicaService | `crearCliente(datos)` | público | Valida con `Cliente`, ignora `id`, `fechaCreacion` y `mascotaIds` recibidos, guarda con id `cli-<n+1>` y `mascotaIds` vacío. |
+| ClinicaService | `crearMascota(datos)` | público | Valida con `crearMascota` (especie y campos), busca al dueño con `buscarPorId` (`NoEncontradoError` si no existe), guarda la mascota con id `mas-<n+1>` y agrega su id a `mascotaIds` del dueño (`agregarMascota`). Escribe `mascotas.json` y luego `clientes.json`; no es una transacción. |
 | ClinicaService | `listarMascotas()` | público | Mascotas creadas con `crearMascota`. |
 | ClinicaService | `listarVeterinarios()` | público | Veterinarios validados con `Veterinario`. |
 | ClinicaService | `expedienteDe(mascotaId)` | público | Expediente de la mascota; si no tiene registros, uno vacío (`exp-<mascotaId>`). `NoEncontradoError` si la mascota no existe. |
+| ClinicaService | `#generarId(prefijo, registros)` | privado | Devuelve `<prefijo>-<número más alto + 1>`. |
 
 ## Errores (`errors/`)
 
@@ -125,5 +129,6 @@ Funciones sueltas, no es clase. Todas lanzan `ValidacionError`.
 | servicios.js | `crearClinica()` | función | Crea un `ClinicaService` en cada petición. |
 | servicios.js | `carpetaDatos()` | función (no exportada) | Usa `DATA_DIR` o `data/` en la raíz del proyecto. |
 | responderError.js | `responderError(error)` | función | Convierte un error en `Response` JSON `{ error }`: `VetError` usa su código; lo demás, 500. |
+| leerJSON.js | `leerJSON(request)` | función | Lee el cuerpo como JSON; si no lo es, lanza `ValidacionError` (400). Lo usan las rutas POST y PATCH. |
 | datosSemilla.js | `copiarSemilla(origen, destino)` | función | Copia los `.json` que falten, sin sobrescribir. |
 | datosSemilla.js | `prepararDatos()` | función | Con `DATA_DIR`, siembra esa carpeta desde `data/` una vez por proceso. |

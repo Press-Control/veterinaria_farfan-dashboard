@@ -1,0 +1,163 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { crearMascota, mensajeDeError } from '@/lib/api-cliente';
+import type { Especie, Sexo } from '@/types/domain';
+
+const especies: Especie[] = ['Perro', 'Gato', 'Exotico'];
+const sexos: Sexo[] = ['Macho', 'Hembra'];
+
+interface Props {
+  duenos: { id: string; nombre: string }[];
+}
+
+/** Botón + formulario para registrar una mascota con selector de dueño. */
+export default function NuevaMascotaDialog({ duenos }: Props) {
+  const router = useRouter();
+  const [abierto, setAbierto] = useState(false);
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [especie, setEspecie] = useState<Especie | null>(null);
+  const [sexo, setSexo] = useState<Sexo | null>(null);
+  const [duenoId, setDuenoId] = useState<string | null>(null);
+
+  function cambiarAbierto(valor: boolean) {
+    setAbierto(valor);
+    setError('');
+  }
+
+  async function guardar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const texto = (k: string) => String(form.get(k) ?? '');
+    setEnviando(true);
+    setError('');
+    try {
+      await crearMascota({
+        nombre: texto('nombre'),
+        especie: especie as Especie, // si falta, la API responde con el error de validación
+        raza: texto('raza'),
+        sexo: sexo as Sexo,
+        fechaNacimiento: texto('fechaNacimiento'),
+        peso: Number(texto('peso')),
+        duenoId: duenoId as string,
+      });
+      cambiarAbierto(false);
+      setEspecie(null);
+      setSexo(null);
+      setDuenoId(null);
+      router.refresh();
+    } catch (err) {
+      setError(mensajeDeError(err));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <>
+      <Button onClick={() => cambiarAbierto(true)}>
+        <Plus /> Registrar mascota
+      </Button>
+      <Dialog open={abierto} onOpenChange={cambiarAbierto}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Registrar mascota</DialogTitle>
+            <DialogDescription>Todos los campos son obligatorios.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={guardar} className="grid gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor="mascota-nombre">Nombre</Label>
+              <Input id="mascota-nombre" name="nombre" required />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>Especie</Label>
+                <Select items={especies.map((v) => ({ value: v, label: v }))} value={especie} onValueChange={setEspecie}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Elegir" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {especies.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {v}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label>Sexo</Label>
+                <Select items={sexos.map((v) => ({ value: v, label: v }))} value={sexo} onValueChange={setSexo}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Elegir" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sexos.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {v}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="mascota-raza">Raza</Label>
+              <Input id="mascota-raza" name="raza" required />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label htmlFor="mascota-nacimiento">Fecha de nacimiento</Label>
+                <Input id="mascota-nacimiento" name="fechaNacimiento" type="date" required />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="mascota-peso">Peso (kg)</Label>
+                <Input id="mascota-peso" name="peso" type="number" step="any" min="0" required />
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Dueño</Label>
+              <Select
+                items={duenos.map((d) => ({ value: d.id, label: d.nombre }))}
+                value={duenoId}
+                onValueChange={setDuenoId}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Elegir dueño" />
+                </SelectTrigger>
+                <SelectContent>
+                  {duenos.map((d) => (
+                    <SelectItem key={d.id} value={d.id}>
+                      {d.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => cambiarAbierto(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={enviando}>
+                {enviando ? 'Guardando…' : 'Guardar'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

@@ -4,6 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import PageHeader from '@/components/vet/PageHeader';
 import EstadoCitaBadge from '@/components/vet/EstadoCitaBadge';
+import AccionesCita from '@/components/vet/AccionesCita';
 import { Suspense } from 'react';
 import { buscarPorId, obtenerCitas, obtenerMascotas, obtenerVeterinarios } from '@/lib/api';
 import { formatoFechaHora, nombreServicio } from '@/lib/format';
@@ -47,6 +48,7 @@ async function ContenidoCitas() {
                 <TableHead>Servicio</TableHead>
                 <TableHead>Motivo</TableHead>
                 <TableHead>Estado</TableHead>
+                <TableHead>Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -62,6 +64,9 @@ async function ContenidoCitas() {
                     <TableCell>{c.motivo}</TableCell>
                     <TableCell>
                       <EstadoCitaBadge estado={c.estado} />
+                    </TableCell>
+                    <TableCell>
+                      <AccionesCita id={c.id} estado={c.estado} />
                     </TableCell>
                   </TableRow>
                 );

@@ -1,9 +1,8 @@
-import { Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import PageHeader from '@/components/vet/PageHeader';
+import NuevaMascotaDialog from '@/components/vet/NuevaMascotaDialog';
 import { Suspense } from 'react';
 import { buscarPorId, obtenerClientes, obtenerMascotas } from '@/lib/api';
 import { edadEnAnios } from '@/lib/format';
@@ -24,9 +23,7 @@ async function ContenidoMascotas() {
         title="Mascotas"
         description="Pacientes registrados (Perro, Gato, Exotico)"
         actions={
-          <Button disabled>
-            <Plus /> Registrar mascota
-          </Button>
+          <NuevaMascotaDialog duenos={clientes.map((c) => ({ id: c.id, nombre: `${c.nombre} ${c.apellidos}` }))} />
         }
       />
       <Card>

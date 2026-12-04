@@ -32,6 +32,32 @@ export class ClinicaService {
     });
   }
 
+  // Valida con Cliente y guarda con un id nuevo; un cliente nuevo no tiene mascotas.
+  crearCliente(datos) {
+    const nuevo = new Cliente({
+      ...datos,
+      id: this.#generarId('cli', this.#clientes.listar()),
+      fechaCreacion: new Date().toISOString(),
+      mascotaIds: [],
+    });
+    this.#clientes.agregar(nuevo.toJSON());
+    return nuevo.toJSON();
+  }
+
+  // Valida con crearMascota, exige que el dueño exista y lo enlaza en mascotaIds.
+  crearMascota(datos) {
+    const nueva = crearMascota({
+      ...datos,
+      id: this.#generarId('mas', this.#mascotas.listar()),
+      fechaCreacion: new Date().toISOString(),
+    });
+    const dueno = Cliente.desdeJSON(this.#clientes.buscarPorId(nueva.duenoId));
+    dueno.agregarMascota(nueva.id);
+    this.#mascotas.agregar(nueva.toJSON());
+    this.#clientes.guardar(dueno.toJSON());
+    return nueva.toJSON();
+  }
+
   listarMascotas() {
     return this.#mascotas.listar().map((m) => crearMascota(m).toJSON());
   }
@@ -52,5 +78,11 @@ export class ClinicaService {
           mascotaId,
         });
     return expediente.toJSON();
+  }
+
+  // <prefijo>-<número más alto + 1>
+  #generarId(prefijo, registros) {
+    const numeros = registros.map((r) => Number(r.id.replace(`${prefijo}-`, '')) || 0);
+    return `${prefijo}-${Math.max(0, ...numeros) + 1}`;
   }
 }

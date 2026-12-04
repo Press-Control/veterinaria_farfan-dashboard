@@ -1,6 +1,6 @@
 import { crearAgenda } from '../../../server/servicios.js';
 import { responderError } from '../../../server/responderError.js';
-import { ValidacionError } from '../../../server/errors/ValidacionError.js';
+import { leerJSON } from '../../../server/leerJSON.js';
 
 export async function GET(request) {
   request.url; // leer la petición evita que Next prerenderice la respuesta
@@ -13,9 +13,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const datos = await request.json().catch(() => {
-      throw new ValidacionError('El cuerpo debe ser JSON válido');
-    });
+    const datos = await leerJSON(request);
     return Response.json(crearAgenda().crearCita(datos), { status: 201 });
   } catch (error) {
     return responderError(error);

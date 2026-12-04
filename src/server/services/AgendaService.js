@@ -2,6 +2,10 @@ import path from 'node:path';
 import { Repositorio } from '../repositories/Repositorio.js';
 import { Cita } from '../models/Cita.js';
 import { ConflictoError } from '../errors/ConflictoError.js';
+import { ValidacionError } from '../errors/ValidacionError.js';
+
+// Acción del cliente -> método de Cita que hace la transición.
+const ACCIONES = { confirmar: 'confirmar', cancelar: 'cancelar', completar: 'completar' };
 
 // Casos de uso de la agenda: listar citas y agendar nuevas.
 export class AgendaService {
@@ -28,6 +32,17 @@ export class AgendaService {
     }
     this.#citas.agregar(nueva.toJSON());
     return nueva.toJSON();
+  }
+
+  // Aplica confirmar, cancelar o completar; Cita valida la transición.
+  cambiarEstado(id, accion) {
+    if (typeof accion !== 'string' || !Object.hasOwn(ACCIONES, accion)) {
+      throw new ValidacionError(`accion debe ser una de: ${Object.keys(ACCIONES).join(', ')}`);
+    }
+    const cita = Cita.desdeJSON(this.#citas.buscarPorId(id));
+    cita[ACCIONES[accion]]();
+    this.#citas.guardar(cita.toJSON());
+    return cita.toJSON();
   }
 
   // cit-<número más alto + 1>

@@ -1,8 +1,7 @@
-import { Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import PageHeader from '@/components/vet/PageHeader';
+import NuevoClienteDialog from '@/components/vet/NuevoClienteDialog';
 import { Suspense } from 'react';
 import { buscarPorId, obtenerClientes, obtenerMascotas } from '@/lib/api';
 
@@ -21,11 +20,7 @@ async function ContenidoDuenos() {
       <PageHeader
         title="Dueños"
         description="Clientes de la clínica y sus mascotas"
-        actions={
-          <Button disabled>
-            <Plus /> Registrar dueño
-          </Button>
-        }
+        actions={<NuevoClienteDialog />}
       />
       <Card>
         <CardContent>

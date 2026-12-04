@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copiarDatos } from './copiarDatos.js';
-import { GET as getClientes } from '../src/app/api/clientes/route.js';
-import { GET as getMascotas } from '../src/app/api/mascotas/route.js';
+import { GET as getClientes, POST as postCliente } from '../src/app/api/clientes/route.js';
+import { GET as getMascotas, POST as postMascota } from '../src/app/api/mascotas/route.js';
 import { GET as getVeterinarios } from '../src/app/api/veterinarios/route.js';
 import { GET as getCitas, POST as postCita } from '../src/app/api/citas/route.js';
+import { PATCH as patchCita } from '../src/app/api/citas/[id]/route.js';
 import { GET as getHistorial } from '../src/app/api/historial/[mascotaId]/route.js';
 
 // Todas las rutas leen y escriben en una copia temporal de data/.
@@ -49,4 +50,37 @@ test('GET /historial/[mascotaId] responde 200 y 404', async () => {
   assert.equal(ok.status, 200);
   assert.equal((await ok.json()).mascotaId, 'mas-1');
   assert.equal((await get('zzz')).status, 404);
+});
+
+const json = (metodo, cuerpo) => new Request(url, { method: metodo, body: cuerpo });
+
+test('POST /clientes responde 201, y 400 con datos inválidos o JSON roto', async () => {
+  const cliente = { nombre: 'Ana', apellidos: 'Pérez', telefono: '555', email: 'a@b.co', direccion: 'Calle 1' };
+  const ok = await postCliente(json('POST', JSON.stringify(cliente)));
+  assert.equal(ok.status, 201);
+  assert.match((await ok.json()).id, /^cli-\d+$/);
+  assert.equal((await postCliente(json('POST', JSON.stringify({ ...cliente, email: 'x' })))).status, 400);
+  assert.equal((await postCliente(json('POST', 'no es json'))).status, 400);
+});
+
+test('POST /mascotas responde 201, 404 con dueño inexistente y 400 con especie inválida', async () => {
+  const mascota = {
+    nombre: 'Luna', especie: 'Gato', raza: 'Siamés', sexo: 'Hembra',
+    fechaNacimiento: '2023-05-01', peso: 3.2, duenoId: 'cli-1',
+  };
+  assert.equal((await postMascota(json('POST', JSON.stringify(mascota)))).status, 201);
+  assert.equal((await postMascota(json('POST', JSON.stringify({ ...mascota, duenoId: 'cli-999' })))).status, 404);
+  assert.equal((await postMascota(json('POST', JSON.stringify({ ...mascota, especie: 'Dragon' })))).status, 400);
+});
+
+test('PATCH /citas/[id] responde 200, 400 por transición inválida y 404 si no existe', async () => {
+  const creada = await (await enviar(JSON.stringify({ ...cita, fechaHora: '2027-03-01T09:00:00' }))).json();
+  const patch = (id, cuerpo) => patchCita(json('PATCH', cuerpo), { params: Promise.resolve({ id }) });
+  const ok = await patch(creada.id, JSON.stringify({ accion: 'confirmar' }));
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).estado, 'Confirmada');
+  assert.equal((await patch(creada.id, JSON.stringify({ accion: 'confirmar' }))).status, 400);
+  assert.equal((await patch(creada.id, JSON.stringify({ accion: 'borrar' }))).status, 400);
+  assert.equal((await patch(creada.id, 'no es json')).status, 400);
+  assert.equal((await patch('cit-999', JSON.stringify({ accion: 'confirmar' }))).status, 404);
 });

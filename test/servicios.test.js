@@ -68,3 +68,99 @@ test('expedienteDe devuelve consultas y vacunas', () => {
 test('expedienteDe lanza NoEncontradoError si la mascota no existe', () => {
   assert.throws(() => new ClinicaService(copiarDatos()).expedienteDe('zzz'), NoEncontradoError);
 });
+
+const nuevoCliente = {
+  nombre: 'Ana',
+  apellidos: 'Pérez',
+  telefono: '5551234567',
+  email: 'ana@correo.com',
+  direccion: 'Calle 1',
+};
+const nuevaMascota = {
+  nombre: 'Luna',
+  especie: 'Gato',
+  raza: 'Siamés',
+  sexo: 'Hembra',
+  fechaNacimiento: '2023-05-01',
+  peso: 3.2,
+  duenoId: 'cli-1',
+};
+
+test('crearCliente genera id cli-N+1, sin mascotas, y guarda en el archivo', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const antes = clinica.listarClientes();
+  const siguiente = Math.max(...antes.map((c) => Number(c.id.slice(4)))) + 1;
+  const cliente = clinica.crearCliente({ ...nuevoCliente, id: 'cli-1', mascotaIds: ['mas-1'] });
+  assert.equal(cliente.id, `cli-${siguiente}`);
+  assert.deepEqual(cliente.mascotaIds, []);
+  assert.equal(new ClinicaService(carpeta).listarClientes().length, antes.length + 1);
+});
+
+test('crearCliente rechaza datos inválidos con ValidacionError y no guarda', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const antes = clinica.listarClientes().length;
+  assert.throws(() => clinica.crearCliente({ ...nuevoCliente, email: 'malo' }), ValidacionError);
+  assert.throws(() => clinica.crearCliente({ ...nuevoCliente, nombre: '' }), ValidacionError);
+  assert.equal(clinica.listarClientes().length, antes);
+});
+
+test('crearMascota con dueño válido guarda la mascota y la agrega a mascotaIds', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const mascota = clinica.crearMascota(nuevaMascota);
+  assert.match(mascota.id, /^mas-\d+$/);
+  assert.equal(mascota.especie, 'Gato');
+  const recargado = new ClinicaService(carpeta);
+  assert.ok(recargado.listarMascotas().some((m) => m.id === mascota.id));
+  const dueno = recargado.listarClientes().find((c) => c.id === 'cli-1');
+  assert.ok(dueno.mascotaIds.includes(mascota.id));
+  assert.ok(dueno.mascotas.some((m) => m.id === mascota.id));
+});
+
+test('crearMascota con dueño inexistente lanza NoEncontradoError y no guarda', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const antes = clinica.listarMascotas().length;
+  assert.throws(() => clinica.crearMascota({ ...nuevaMascota, duenoId: 'cli-999' }), NoEncontradoError);
+  assert.equal(clinica.listarMascotas().length, antes);
+});
+
+test('crearMascota rechaza especie o datos inválidos con ValidacionError', () => {
+  const clinica = new ClinicaService(copiarDatos());
+  assert.throws(() => clinica.crearMascota({ ...nuevaMascota, especie: 'Dragon' }), ValidacionError);
+  assert.throws(() => clinica.crearMascota({ ...nuevaMascota, peso: 0 }), ValidacionError);
+  assert.throws(() => clinica.crearMascota({ ...nuevaMascota, duenoId: '' }), ValidacionError);
+});
+
+test('cambiarEstado aplica una transición válida y la guarda', () => {
+  const carpeta = copiarDatos();
+  const agenda = new AgendaService(carpeta);
+  const { id } = agenda.crearCita(nuevaCita);
+  assert.equal(agenda.cambiarEstado(id, 'confirmar').estado, 'Confirmada');
+  assert.equal(new AgendaService(carpeta).cambiarEstado(id, 'completar').estado, 'Completada');
+  const guardada = new AgendaService(carpeta).listarCitas().find((c) => c.id === id);
+  assert.equal(guardada.estado, 'Completada');
+});
+
+test('cambiarEstado rechaza una transición inválida con ValidacionError', () => {
+  const carpeta = copiarDatos();
+  const agenda = new AgendaService(carpeta);
+  const { id } = agenda.crearCita(nuevaCita);
+  assert.throws(() => agenda.cambiarEstado(id, 'completar'), ValidacionError); // Pendiente -> Completada
+  agenda.cambiarEstado(id, 'cancelar');
+  assert.throws(() => agenda.cambiarEstado(id, 'confirmar'), ValidacionError); // Cancelada -> Confirmada
+  assert.equal(new AgendaService(carpeta).listarCitas().find((c) => c.id === id).estado, 'Cancelada');
+});
+
+test('cambiarEstado con cita inexistente lanza NoEncontradoError', () => {
+  assert.throws(() => new AgendaService(copiarDatos()).cambiarEstado('cit-999', 'confirmar'), NoEncontradoError);
+});
+
+test('cambiarEstado rechaza una acción desconocida o ausente con ValidacionError', () => {
+  const agenda = new AgendaService(copiarDatos());
+  for (const accion of ['borrar', undefined, 'constructor']) {
+    assert.throws(() => agenda.cambiarEstado('cit-1', accion), ValidacionError);
+  }
+});
