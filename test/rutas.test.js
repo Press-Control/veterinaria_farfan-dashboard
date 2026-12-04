@@ -6,6 +6,9 @@ import { GET as getMascotas, POST as postMascota } from '../src/app/api/mascotas
 import { GET as getVeterinarios } from '../src/app/api/veterinarios/route.js';
 import { GET as getCitas, POST as postCita } from '../src/app/api/citas/route.js';
 import { PATCH as patchCita, PUT as putCita } from '../src/app/api/citas/[id]/route.js';
+import { PUT as putCliente } from '../src/app/api/clientes/[id]/route.js';
+import { PUT as putMascota } from '../src/app/api/mascotas/[id]/route.js';
+import { PUT as putVeterinario } from '../src/app/api/veterinarios/[id]/route.js';
 import { GET as getHistorial } from '../src/app/api/historial/[mascotaId]/route.js';
 
 // Todas las rutas leen y escriben en una copia temporal de data/.
@@ -97,4 +100,26 @@ test('PUT /citas/[id] responde 200, 400, 404 y 409', async () => {
   assert.equal((await put(a.id, 'no es json')).status, 400);
   assert.equal((await put('cit-999', JSON.stringify({}))).status, 404);
   assert.equal((await put(b.id, JSON.stringify({ fechaHora: '2027-04-01T09:10:00' }))).status, 409);
+});
+
+test('PUT /clientes, /mascotas y /veterinarios responden 200, 400 y 404', async () => {
+  const put = (PUT, id, cuerpo) => PUT(json('PUT', cuerpo), { params: Promise.resolve({ id }) });
+  const c = await put(putCliente, 'cli-1', JSON.stringify({ telefono: '123' }));
+  assert.equal(c.status, 200);
+  assert.equal((await c.json()).telefono, '123');
+  assert.equal((await put(putCliente, 'cli-1', JSON.stringify({ email: 'x' }))).status, 400);
+  assert.equal((await put(putCliente, 'cli-999', JSON.stringify({}))).status, 404);
+
+  const m = await put(putMascota, 'mas-1', JSON.stringify({ peso: 29 }));
+  assert.equal(m.status, 200);
+  assert.equal((await m.json()).peso, 29);
+  assert.equal((await put(putMascota, 'mas-1', JSON.stringify({ especie: 'Gato' }))).status, 400);
+  assert.equal((await put(putMascota, 'mas-1', 'no es json')).status, 400);
+  assert.equal((await put(putMascota, 'mas-999', JSON.stringify({}))).status, 404);
+
+  const v = await put(putVeterinario, 'vet-1', JSON.stringify({ disponible: false }));
+  assert.equal(v.status, 200);
+  assert.equal((await v.json()).disponible, false);
+  assert.equal((await put(putVeterinario, 'vet-1', JSON.stringify({ disponible: 'no' }))).status, 400);
+  assert.equal((await put(putVeterinario, 'vet-999', JSON.stringify({}))).status, 404);
 });

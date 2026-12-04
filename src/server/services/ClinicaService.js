@@ -4,6 +4,14 @@ import { Cliente } from '../models/Cliente.js';
 import { crearMascota } from '../models/crearMascota.js';
 import { Veterinario } from '../models/Veterinario.js';
 import { Expediente } from '../models/Expediente.js';
+import { mezclar } from '../models/mezclar.js';
+
+// Campos que se pueden editar de cada recurso (el resto no cambia).
+const EDITABLES = {
+  cliente: ['nombre', 'apellidos', 'telefono', 'email', 'direccion'],
+  mascota: ['nombre', 'raza', 'peso', 'fechaNacimiento', 'sexo'],
+  veterinario: ['especialidad', 'horario', 'disponible'],
+};
 
 // Casos de uso de consulta: clientes, mascotas, veterinarios y expedientes.
 export class ClinicaService {
@@ -56,6 +64,30 @@ export class ClinicaService {
     this.#mascotas.agregar(nueva.toJSON());
     this.#clientes.guardar(dueno.toJSON());
     return nueva.toJSON();
+  }
+
+  // Edita un cliente: mezcla los cambios, valida con Cliente y guarda.
+  actualizarCliente(id, cambios) {
+    const actual = Cliente.desdeJSON(this.#clientes.buscarPorId(id));
+    const editado = Cliente.desdeJSON(mezclar(actual.toJSON(), cambios, EDITABLES.cliente));
+    this.#clientes.guardar(editado.toJSON());
+    return editado.toJSON();
+  }
+
+  // Edita una mascota; especie y dueño no cambian en esta fase.
+  actualizarMascota(id, cambios) {
+    const actual = crearMascota(this.#mascotas.buscarPorId(id));
+    const editada = crearMascota(mezclar(actual.toJSON(), cambios, EDITABLES.mascota));
+    this.#mascotas.guardar(editada.toJSON());
+    return editada.toJSON();
+  }
+
+  // Edita especialidad, horario y disponibilidad de un veterinario.
+  actualizarVeterinario(id, cambios) {
+    const actual = Veterinario.desdeJSON(this.#veterinarios.buscarPorId(id));
+    const editado = Veterinario.desdeJSON(mezclar(actual.toJSON(), cambios, EDITABLES.veterinario));
+    this.#veterinarios.guardar(editado.toJSON());
+    return editado.toJSON();
   }
 
   listarMascotas() {

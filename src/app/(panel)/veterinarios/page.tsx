@@ -2,6 +2,7 @@ import { Stethoscope } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import PageHeader from '@/components/vet/PageHeader';
+import EditarVeterinarioDialog from '@/components/vet/EditarVeterinarioDialog';
 import { Suspense } from 'react';
 import { obtenerCitas, obtenerVeterinarios } from '@/lib/api';
 
@@ -50,6 +51,9 @@ async function ContenidoVeterinarios() {
                 <span className="text-muted-foreground">Citas asignadas:</span>{' '}
                 {citas.filter((c) => c.veterinarioId === v.id).length}
               </p>
+              <div className="pt-2">
+                <EditarVeterinarioDialog veterinario={v} />
+              </div>
             </CardContent>
           </Card>
         ))}

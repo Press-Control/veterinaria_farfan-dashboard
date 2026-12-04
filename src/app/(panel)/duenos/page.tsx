@@ -32,6 +32,7 @@ async function ContenidoDuenos() {
                 <TableHead>Correo</TableHead>
                 <TableHead>Dirección</TableHead>
                 <TableHead>Mascotas</TableHead>
+                <TableHead>Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -45,6 +46,9 @@ async function ContenidoDuenos() {
                   <TableCell>{c.direccion}</TableCell>
                   <TableCell>
                     {c.mascotaIds.map((id) => buscarPorId(mascotas, id)?.nombre).filter(Boolean).join(', ')}
+                  </TableCell>
+                  <TableCell>
+                    <NuevoClienteDialog cliente={c} />
                   </TableCell>
                 </TableRow>
               ))}

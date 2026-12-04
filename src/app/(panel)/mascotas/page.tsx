@@ -17,14 +17,13 @@ export default function Mascotas() {
 
 async function ContenidoMascotas() {
   const [mascotas, clientes] = await Promise.all([obtenerMascotas(), obtenerClientes()]);
+  const duenos = clientes.map((c) => ({ id: c.id, nombre: `${c.nombre} ${c.apellidos}` }));
   return (
     <>
       <PageHeader
         title="Mascotas"
         description="Pacientes registrados (Perro, Gato, Exotico)"
-        actions={
-          <NuevaMascotaDialog duenos={clientes.map((c) => ({ id: c.id, nombre: `${c.nombre} ${c.apellidos}` }))} />
-        }
+        actions={<NuevaMascotaDialog duenos={duenos} />}
       />
       <Card>
         <CardContent>
@@ -38,6 +37,7 @@ async function ContenidoMascotas() {
                 <TableHead className="text-right">Edad</TableHead>
                 <TableHead className="text-right">Peso (kg)</TableHead>
                 <TableHead>Dueño</TableHead>
+                <TableHead>Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -54,6 +54,9 @@ async function ContenidoMascotas() {
                     <TableCell className="text-right">{edadEnAnios(m.fechaNacimiento)} años</TableCell>
                     <TableCell className="text-right">{m.peso}</TableCell>
                     <TableCell>{dueno ? `${dueno.nombre} ${dueno.apellidos}` : '—'}</TableCell>
+                    <TableCell>
+                      <NuevaMascotaDialog duenos={duenos} mascota={m} />
+                    </TableCell>
                   </TableRow>
                 );
               })}

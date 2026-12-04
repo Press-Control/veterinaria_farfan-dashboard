@@ -241,3 +241,71 @@ test('actualizarCita con id o veterinario inexistente lanza NoEncontradoError', 
   assert.throws(() => agenda.actualizarCita('cit-999', {}), NoEncontradoError);
   assert.throws(() => agenda.actualizarCita(id, { veterinarioId: 'vet-999' }), NoEncontradoError);
 });
+
+test('actualizarCliente edita campos, valida con Cliente y conserva mascotaIds', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const antes = clinica.listarClientes()[0];
+  const editado = clinica.actualizarCliente(antes.id, { telefono: '999', email: 'nuevo@correo.mx', nombre: 'Zoe' });
+  assert.equal(editado.telefono, '999');
+  assert.equal(editado.nombre, 'Zoe');
+  assert.equal(editado.apellidos, antes.apellidos);
+  assert.deepEqual(editado.mascotaIds, antes.mascotaIds);
+  const guardado = new ClinicaService(carpeta).listarClientes().find((c) => c.id === antes.id);
+  assert.equal(guardado.email, 'nuevo@correo.mx');
+});
+
+test('actualizarCliente rechaza datos inválidos, campos no editables y ids inexistentes', () => {
+  const clinica = new ClinicaService(copiarDatos());
+  const { id, email } = clinica.listarClientes()[0];
+  assert.throws(() => clinica.actualizarCliente(id, { email: 'sin-arroba' }), ValidacionError);
+  assert.throws(() => clinica.actualizarCliente(id, { direccion: '  ' }), ValidacionError);
+  assert.throws(() => clinica.actualizarCliente(id, { mascotaIds: [] }), ValidacionError);
+  assert.throws(() => clinica.actualizarCliente('cli-999', {}), NoEncontradoError);
+  assert.equal(clinica.listarClientes()[0].email, email);
+});
+
+test('actualizarMascota edita nombre, raza, peso, fecha y sexo; no cambia especie ni dueño', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const antes = clinica.listarMascotas()[0];
+  const editada = clinica.actualizarMascota(antes.id, {
+    nombre: 'Rocky', raza: 'Mestizo', peso: 30.2, fechaNacimiento: '2020-01-02', sexo: antes.sexo === 'Macho' ? 'Hembra' : 'Macho',
+  });
+  assert.equal(editada.nombre, 'Rocky');
+  assert.equal(editada.peso, 30.2);
+  assert.equal(editada.especie, antes.especie);
+  assert.equal(editada.duenoId, antes.duenoId);
+  const guardada = new ClinicaService(carpeta).listarMascotas().find((m) => m.id === antes.id);
+  assert.deepEqual(guardada, editada);
+  assert.throws(() => clinica.actualizarMascota(antes.id, { especie: 'Gato' }), ValidacionError);
+  assert.throws(() => clinica.actualizarMascota(antes.id, { duenoId: 'cli-2' }), ValidacionError);
+});
+
+test('actualizarMascota valida peso, sexo y fecha; 404 si no existe', () => {
+  const clinica = new ClinicaService(copiarDatos());
+  const { id } = clinica.listarMascotas()[0];
+  assert.throws(() => clinica.actualizarMascota(id, { peso: 0 }), ValidacionError);
+  assert.throws(() => clinica.actualizarMascota(id, { peso: '5' }), ValidacionError);
+  assert.throws(() => clinica.actualizarMascota(id, { sexo: 'X' }), ValidacionError);
+  assert.throws(() => clinica.actualizarMascota(id, { fechaNacimiento: 'ayer' }), ValidacionError);
+  assert.throws(() => clinica.actualizarMascota('mas-999', {}), NoEncontradoError);
+});
+
+test('actualizarVeterinario edita especialidad, horario y disponible; valida y no toca cédula', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const antes = clinica.listarVeterinarios()[0];
+  const editado = clinica.actualizarVeterinario(antes.id, {
+    especialidad: 'Dermatología', horario: 'Lun-Mie 8-14', disponible: !antes.disponible,
+  });
+  assert.equal(editado.especialidad, 'Dermatología');
+  assert.equal(editado.disponible, !antes.disponible);
+  assert.equal(editado.cedula, antes.cedula);
+  const guardado = new ClinicaService(carpeta).listarVeterinarios().find((v) => v.id === antes.id);
+  assert.deepEqual(guardado, editado);
+  assert.throws(() => clinica.actualizarVeterinario(antes.id, { disponible: 'si' }), ValidacionError);
+  assert.throws(() => clinica.actualizarVeterinario(antes.id, { horario: '' }), ValidacionError);
+  assert.throws(() => clinica.actualizarVeterinario(antes.id, { cedula: 'X' }), ValidacionError);
+  assert.throws(() => clinica.actualizarVeterinario('vet-999', {}), NoEncontradoError);
+});

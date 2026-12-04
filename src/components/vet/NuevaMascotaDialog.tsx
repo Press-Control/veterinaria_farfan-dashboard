@@ -8,18 +8,20 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { crearMascota, mensajeDeError } from '@/lib/api-cliente';
-import type { Especie, Sexo } from '@/types/domain';
+import { crearMascota, editarMascota, mensajeDeError } from '@/lib/api-cliente';
+import type { Especie, Mascota, Sexo } from '@/types/domain';
 
 const especies: Especie[] = ['Perro', 'Gato', 'Exotico'];
 const sexos: Sexo[] = ['Macho', 'Hembra'];
 
 interface Props {
   duenos: { id: string; nombre: string }[];
+  /** Si se pasa, el diálogo edita esa mascota (especie y dueño no se cambian). */
+  mascota?: Mascota;
 }
 
-/** Botón + formulario para registrar una mascota con selector de dueño. */
-export default function NuevaMascotaDialog({ duenos }: Props) {
+/** Botón + formulario para registrar una mascota con selector de dueño, o editarla. */
+export default function NuevaMascotaDialog({ duenos, mascota }: Props) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [error, setError] = useState('');
@@ -29,6 +31,11 @@ export default function NuevaMascotaDialog({ duenos }: Props) {
   const [duenoId, setDuenoId] = useState<string | null>(null);
 
   function cambiarAbierto(valor: boolean) {
+    if (valor && mascota) {
+      setEspecie(mascota.especie);
+      setSexo(mascota.sexo);
+      setDuenoId(mascota.duenoId);
+    }
     setAbierto(valor);
     setError('');
   }
@@ -40,15 +47,15 @@ export default function NuevaMascotaDialog({ duenos }: Props) {
     setEnviando(true);
     setError('');
     try {
-      await crearMascota({
+      const cambios = {
         nombre: texto('nombre'),
-        especie: especie as Especie, // si falta, la API responde con el error de validación
         raza: texto('raza'),
-        sexo: sexo as Sexo,
+        sexo: sexo as Sexo, // si falta, la API responde con el error de validación
         fechaNacimiento: texto('fechaNacimiento'),
         peso: Number(texto('peso')),
-        duenoId: duenoId as string,
-      });
+      };
+      if (mascota) await editarMascota(mascota.id, cambios);
+      else await crearMascota({ ...cambios, especie: especie as Especie, duenoId: duenoId as string });
       cambiarAbierto(false);
       setEspecie(null);
       setSexo(null);
@@ -63,24 +70,37 @@ export default function NuevaMascotaDialog({ duenos }: Props) {
 
   return (
     <>
-      <Button onClick={() => cambiarAbierto(true)}>
-        <Plus /> Registrar mascota
-      </Button>
+      {mascota ? (
+        <Button size="sm" variant="outline" onClick={() => cambiarAbierto(true)}>
+          Editar
+        </Button>
+      ) : (
+        <Button onClick={() => cambiarAbierto(true)}>
+          <Plus /> Registrar mascota
+        </Button>
+      )}
       <Dialog open={abierto} onOpenChange={cambiarAbierto}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Registrar mascota</DialogTitle>
-            <DialogDescription>Todos los campos son obligatorios.</DialogDescription>
+            <DialogTitle>{mascota ? 'Editar mascota' : 'Registrar mascota'}</DialogTitle>
+            <DialogDescription>
+              {mascota ? 'La especie y el dueño no se pueden cambiar.' : 'Todos los campos son obligatorios.'}
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={guardar} className="grid gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor="mascota-nombre">Nombre</Label>
-              <Input id="mascota-nombre" name="nombre" required />
+              <Input id="mascota-nombre" name="nombre" defaultValue={mascota?.nombre} required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label>Especie</Label>
-                <Select items={especies.map((v) => ({ value: v, label: v }))} value={especie} onValueChange={setEspecie}>
+                <Select
+                  items={especies.map((v) => ({ value: v, label: v }))}
+                  value={especie}
+                  onValueChange={setEspecie}
+                  disabled={!!mascota}
+                >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Elegir" />
                   </SelectTrigger>
@@ -111,16 +131,30 @@ export default function NuevaMascotaDialog({ duenos }: Props) {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="mascota-raza">Raza</Label>
-              <Input id="mascota-raza" name="raza" required />
+              <Input id="mascota-raza" name="raza" defaultValue={mascota?.raza} required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label htmlFor="mascota-nacimiento">Fecha de nacimiento</Label>
-                <Input id="mascota-nacimiento" name="fechaNacimiento" type="date" required />
+                <Input
+                  id="mascota-nacimiento"
+                  name="fechaNacimiento"
+                  type="date"
+                  defaultValue={mascota?.fechaNacimiento.slice(0, 10)}
+                  required
+                />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="mascota-peso">Peso (kg)</Label>
-                <Input id="mascota-peso" name="peso" type="number" step="any" min="0" required />
+                <Input
+                  id="mascota-peso"
+                  name="peso"
+                  type="number"
+                  step="any"
+                  min="0"
+                  defaultValue={mascota?.peso}
+                  required
+                />
               </div>
             </div>
             <div className="grid gap-1.5">
@@ -129,6 +163,7 @@ export default function NuevaMascotaDialog({ duenos }: Props) {
                 items={duenos.map((d) => ({ value: d.id, label: d.nombre }))}
                 value={duenoId}
                 onValueChange={setDuenoId}
+                disabled={!!mascota}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Elegir dueño" />

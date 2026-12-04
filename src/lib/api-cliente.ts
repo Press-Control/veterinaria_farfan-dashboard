@@ -1,4 +1,4 @@
-import type { Cita, Cliente, Especie, Mascota, Sexo, TipoServicio } from '@/types/domain';
+import type { Cita, Cliente, Especie, Mascota, Sexo, TipoServicio, Veterinario } from '@/types/domain';
 
 // Escritura desde el navegador: llama a la API con fetch.
 // Va aparte de api.ts porque ese archivo usa los servicios del servidor (fs).
@@ -35,6 +35,10 @@ export interface DatosCita {
 /** Lo que se puede cambiar de una cita (el estado va por cambiarEstadoCita). */
 export type CambiosCita = Omit<DatosCita, 'mascotaId'>;
 
+export type CambiosMascota = Pick<DatosMascota, 'nombre' | 'raza' | 'sexo' | 'fechaNacimiento' | 'peso'>;
+
+export type CambiosVeterinario = Pick<Veterinario, 'especialidad' | 'horario' | 'disponible'>;
+
 /** Envía JSON; si la API responde con error lanza Error con el mensaje de `{ error }`. */
 async function enviar<T>(metodo: 'POST' | 'PUT' | 'PATCH', ruta: string, cuerpo: unknown): Promise<T> {
   let res: Response;
@@ -55,6 +59,17 @@ async function enviar<T>(metodo: 'POST' | 'PUT' | 'PATCH', ruta: string, cuerpo:
 export const crearCliente = (datos: DatosCliente) => enviar<Cliente>('POST', '/api/clientes', datos);
 
 export const crearMascota = (datos: DatosMascota) => enviar<Mascota>('POST', '/api/mascotas', datos);
+
+const rutaDe = (recurso: string, id: string) => `/api/${recurso}/${encodeURIComponent(id)}`;
+
+export const editarCliente = (id: string, cambios: DatosCliente) =>
+  enviar<Cliente>('PUT', rutaDe('clientes', id), cambios);
+
+export const editarMascota = (id: string, cambios: CambiosMascota) =>
+  enviar<Mascota>('PUT', rutaDe('mascotas', id), cambios);
+
+export const editarVeterinario = (id: string, cambios: CambiosVeterinario) =>
+  enviar<Veterinario>('PUT', rutaDe('veterinarios', id), cambios);
 
 export const crearCita = (datos: DatosCita) => enviar<Cita>('POST', '/api/citas', datos);
 
