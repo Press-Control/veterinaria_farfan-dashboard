@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Repositorio } from '../src/server/repositories/Repositorio.js';
+import { copiarSemilla } from '../src/server/datosSemilla.js';
 import { NoEncontradoError } from '../src/server/errors/NoEncontradoError.js';
 
 // Crea un repositorio sobre un archivo temporal para no tocar backend/data.
@@ -40,4 +41,17 @@ test('agregar deja JSON válido y no deja el .tmp', () => {
   new Repositorio(archivo).agregar({ id: 'a' });
   assert.deepEqual(JSON.parse(fs.readFileSync(archivo, 'utf-8')), [{ id: 'a' }]);
   assert.equal(fs.existsSync(`${archivo}.tmp`), false);
+});
+
+test('copiarSemilla copia los 5 JSON y no sobrescribe los existentes', () => {
+  const origen = path.join(process.cwd(), 'data');
+  const vacio = fs.mkdtempSync(path.join(os.tmpdir(), 'semilla-'));
+  copiarSemilla(origen, vacio);
+  assert.equal(fs.readdirSync(vacio).filter((n) => n.endsWith('.json')).length, 5);
+
+  const destino = fs.mkdtempSync(path.join(os.tmpdir(), 'semilla-'));
+  fs.writeFileSync(path.join(destino, 'citas.json'), '["propio"]');
+  copiarSemilla(origen, destino);
+  assert.equal(fs.readFileSync(path.join(destino, 'citas.json'), 'utf-8'), '["propio"]');
+  assert.equal(fs.readdirSync(destino).length, 5);
 });
