@@ -1,4 +1,5 @@
 import { Entidad } from './Entidad.js';
+import { ValidacionError } from '../errors/ValidacionError.js';
 import { textoNoVacio, fechaValida } from './validar.js';
 
 // Una vacuna aplicada a una mascota.
@@ -14,6 +15,9 @@ export class RegistroVacuna extends Entidad {
     this.#fechaAplicacion = fechaValida(datos.fechaAplicacion, 'fechaAplicacion');
     this.#proximaDosis = fechaValida(datos.proximaDosis, 'proximaDosis');
     this.#veterinarioId = textoNoVacio(datos.veterinarioId, 'veterinarioId');
+    if (new Date(this.#proximaDosis) < new Date(this.#fechaAplicacion)) {
+      throw new ValidacionError('proximaDosis no puede ser anterior a fechaAplicacion');
+    }
   }
 
   static desdeJSON(obj) {

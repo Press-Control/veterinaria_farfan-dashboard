@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copiarDatos } from './copiarDatos.js';
@@ -308,4 +310,104 @@ test('actualizarVeterinario edita especialidad, horario y disponible; valida y n
   assert.throws(() => clinica.actualizarVeterinario(antes.id, { horario: '' }), ValidacionError);
   assert.throws(() => clinica.actualizarVeterinario(antes.id, { cedula: 'X' }), ValidacionError);
   assert.throws(() => clinica.actualizarVeterinario('vet-999', {}), NoEncontradoError);
+});
+
+const nuevaConsulta = {
+  citaId: 'cit-3',
+  fecha: '2027-01-05',
+  diagnostico: 'Dermatitis leve',
+  peso: 4.2,
+  temperatura: 38.4,
+  receta: ['Champú medicado · cada 3 días', ' Antihistamínico · 5 días '],
+};
+const nuevaVacuna = {
+  vacuna: 'Rabia',
+  fechaAplicacion: '2027-01-05',
+  proximaDosis: '2028-01-05',
+  veterinarioId: 'vet-1',
+};
+
+test('registrarConsulta crea el expediente de una mascota sin él, con id exp-<n> y con-<n>', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const consulta = clinica.registrarConsulta('mas-3', nuevaConsulta);
+  assert.equal(consulta.id, 'con-4'); // en los datos semilla hay con-1..con-3
+  assert.deepEqual(consulta.receta, ['Champú medicado · cada 3 días', 'Antihistamínico · 5 días']);
+  const exp = new ClinicaService(carpeta).expedienteDe('mas-3');
+  assert.equal(exp.id, 'exp-5'); // los datos semilla llegan hasta exp-4 (máximo + 1)
+  assert.equal(exp.consultas.length, 1);
+  assert.deepEqual(exp.consultas[0], consulta);
+});
+
+test('registrarConsulta agrega al expediente existente sin duplicarlo ni tocar lo anterior', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const antes = clinica.expedienteDe('mas-1');
+  const { id: citaId } = new AgendaService(carpeta).crearCita({ ...nuevaCita, mascotaId: 'mas-1' });
+  clinica.registrarConsulta('mas-1', { ...nuevaConsulta, citaId, receta: undefined });
+  const despues = new ClinicaService(carpeta).expedienteDe('mas-1');
+  assert.equal(despues.id, antes.id);
+  assert.equal(despues.consultas.length, antes.consultas.length + 1);
+  assert.deepEqual(despues.consultas.slice(0, antes.consultas.length), antes.consultas);
+  assert.deepEqual(despues.consultas.at(-1).receta, []);
+  const guardados = JSON.parse(fs.readFileSync(path.join(carpeta, 'consultas.json'), 'utf-8'));
+  assert.equal(guardados.filter((e) => e.mascotaId === 'mas-1').length, 1);
+});
+
+test('registrarConsulta valida los datos y la cita', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const antes = fs.readFileSync(path.join(carpeta, 'consultas.json'), 'utf-8');
+  assert.throws(() => clinica.registrarConsulta('mas-3', { ...nuevaConsulta, diagnostico: '' }), ValidacionError);
+  assert.throws(() => clinica.registrarConsulta('mas-3', { ...nuevaConsulta, peso: 0 }), ValidacionError);
+  assert.throws(() => clinica.registrarConsulta('mas-3', { ...nuevaConsulta, temperatura: 'x' }), ValidacionError);
+  assert.throws(() => clinica.registrarConsulta('mas-3', { ...nuevaConsulta, fecha: 'ayer' }), ValidacionError);
+  assert.throws(() => clinica.registrarConsulta('mas-3', { ...nuevaConsulta, receta: 'texto' }), ValidacionError);
+  assert.throws(() => clinica.registrarConsulta('mas-3', { ...nuevaConsulta, receta: [' '] }), ValidacionError);
+  assert.throws(() => clinica.registrarConsulta('mas-3', { ...nuevaConsulta, citaId: undefined }), ValidacionError);
+  assert.throws(() => clinica.registrarConsulta('mas-3', { ...nuevaConsulta, citaId: 'cit-5' }), ValidacionError); // de otra mascota
+  assert.throws(() => clinica.registrarConsulta('mas-4', { ...nuevaConsulta, citaId: 'cit-4' }), ValidacionError); // cancelada
+  assert.throws(() => clinica.registrarConsulta('mas-3', 'texto'), ValidacionError);
+  assert.throws(() => clinica.registrarConsulta('mas-3', { ...nuevaConsulta, citaId: 'cit-999' }), NoEncontradoError);
+  assert.throws(() => clinica.registrarConsulta('mas-999', nuevaConsulta), NoEncontradoError);
+  assert.equal(fs.readFileSync(path.join(carpeta, 'consultas.json'), 'utf-8'), antes);
+});
+
+test('registrarConsulta rechaza una segunda consulta para la misma cita con ConflictoError', () => {
+  const clinica = new ClinicaService(copiarDatos());
+  clinica.registrarConsulta('mas-3', nuevaConsulta);
+  assert.throws(() => clinica.registrarConsulta('mas-3', nuevaConsulta), ConflictoError);
+  // cit-1 ya tiene la consulta con-1 en los datos semilla
+  assert.throws(() => clinica.registrarConsulta('mas-1', { ...nuevaConsulta, citaId: 'cit-1' }), ConflictoError);
+});
+
+test('registrarVacuna crea el expediente nuevo y agrega a uno existente', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const nueva = clinica.registrarVacuna('mas-6', nuevaVacuna);
+  assert.match(nueva.id, /^vac-\d+$/);
+  const exp6 = new ClinicaService(carpeta).expedienteDe('mas-6');
+  assert.equal(exp6.vacunas.length, 1);
+  assert.match(exp6.id, /^exp-\d+$/);
+
+  const antes = clinica.expedienteDe('mas-1');
+  const otra = clinica.registrarVacuna('mas-1', { ...nuevaVacuna, vacuna: 'Moquillo' });
+  assert.notEqual(otra.id, nueva.id);
+  const despues = new ClinicaService(carpeta).expedienteDe('mas-1');
+  assert.equal(despues.id, antes.id);
+  assert.equal(despues.vacunas.length, antes.vacunas.length + 1);
+  assert.deepEqual(despues.vacunas.at(-1), otra);
+});
+
+test('registrarVacuna valida con RegistroVacuna y revisa mascota y veterinario', () => {
+  const carpeta = copiarDatos();
+  const clinica = new ClinicaService(carpeta);
+  const antes = fs.readFileSync(path.join(carpeta, 'consultas.json'), 'utf-8');
+  assert.throws(() => clinica.registrarVacuna('mas-6', { ...nuevaVacuna, vacuna: '' }), ValidacionError);
+  assert.throws(() => clinica.registrarVacuna('mas-6', { ...nuevaVacuna, proximaDosis: undefined }), ValidacionError);
+  assert.throws(() => clinica.registrarVacuna('mas-6', { ...nuevaVacuna, fechaAplicacion: 'x' }), ValidacionError);
+  assert.throws(() => clinica.registrarVacuna('mas-6', { ...nuevaVacuna, proximaDosis: '2026-01-01' }), ValidacionError);
+  assert.throws(() => clinica.registrarVacuna('mas-6', { ...nuevaVacuna, veterinarioId: 'vet-999' }), NoEncontradoError);
+  assert.throws(() => clinica.registrarVacuna('mas-999', nuevaVacuna), NoEncontradoError);
+  assert.equal(fs.readFileSync(path.join(carpeta, 'consultas.json'), 'utf-8'), antes);
 });

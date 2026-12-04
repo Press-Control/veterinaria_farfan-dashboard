@@ -4,6 +4,11 @@ import { Cliente } from '../models/Cliente.js';
 import { crearMascota } from '../models/crearMascota.js';
 import { Veterinario } from '../models/Veterinario.js';
 import { Expediente } from '../models/Expediente.js';
+import { Consulta } from '../models/Consulta.js';
+import { RegistroVacuna } from '../models/RegistroVacuna.js';
+import { Cita } from '../models/Cita.js';
+import { ValidacionError } from '../errors/ValidacionError.js';
+import { ConflictoError } from '../errors/ConflictoError.js';
 import { mezclar } from '../models/mezclar.js';
 
 // Campos que se pueden editar de cada recurso (el resto no cambia).
@@ -19,6 +24,7 @@ export class ClinicaService {
   #mascotas;
   #veterinarios;
   #expedientes;
+  #citas;
 
   constructor(carpetaDatos) {
     const repo = (archivo) => new Repositorio(path.join(carpetaDatos, archivo));
@@ -26,6 +32,7 @@ export class ClinicaService {
     this.#mascotas = repo('mascotas.json');
     this.#veterinarios = repo('veterinarios.json');
     this.#expedientes = repo('consultas.json');
+    this.#citas = repo('citas.json');
   }
 
   // Cada cliente incluye además el arreglo "mascotas" con los objetos.
@@ -110,6 +117,79 @@ export class ClinicaService {
           mascotaId,
         });
     return expediente.toJSON();
+  }
+
+  // Agrega una consulta al expediente (se crea al primer registro). La consulta
+  // va ligada a una cita de esa mascota que no esté cancelada ni ya registrada;
+  // el veterinario es el de la cita. "receta" es una lista de indicaciones.
+  registrarConsulta(mascotaId, datos) {
+    const expediente = this.#expedienteParaEscribir(mascotaId);
+    const cuerpo = this.#objeto(datos);
+    if (cuerpo.receta !== undefined && !Array.isArray(cuerpo.receta)) {
+      throw new ValidacionError('receta debe ser una lista de indicaciones');
+    }
+    const registradas = this.#expedientes.listar().flatMap((e) => e.consultas ?? []);
+    const consulta = new Consulta({
+      ...cuerpo,
+      id: this.#generarId('con', registradas),
+      fechaCreacion: new Date().toISOString(),
+      receta: [],
+    });
+    (cuerpo.receta ?? []).forEach((indicacion) => consulta.recetar(indicacion));
+    const cita = Cita.desdeJSON(this.#citas.buscarPorId(consulta.citaId));
+    if (cita.mascotaId !== mascotaId) {
+      throw new ValidacionError('La cita no pertenece a esta mascota');
+    }
+    if (cita.estado === 'Cancelada') {
+      throw new ValidacionError('No se puede registrar una consulta de una cita Cancelada');
+    }
+    if (registradas.some((c) => c.citaId === cita.id)) {
+      throw new ConflictoError('La cita ya tiene una consulta registrada');
+    }
+    expediente.agregarConsulta(consulta);
+    this.#guardarExpediente(expediente);
+    return consulta.toJSON();
+  }
+
+  // Agrega una vacuna aplicada al expediente (se crea al primer registro).
+  registrarVacuna(mascotaId, datos) {
+    const expediente = this.#expedienteParaEscribir(mascotaId);
+    const cuerpo = this.#objeto(datos);
+    const registradas = this.#expedientes.listar().flatMap((e) => e.vacunas ?? []);
+    const vacuna = new RegistroVacuna({
+      ...cuerpo,
+      id: this.#generarId('vac', registradas),
+      fechaCreacion: new Date().toISOString(),
+    });
+    this.#veterinarios.buscarPorId(vacuna.veterinarioId);
+    expediente.aplicarVacuna(vacuna);
+    this.#guardarExpediente(expediente);
+    return vacuna.toJSON();
+  }
+
+  #objeto(datos) {
+    if (datos === null || typeof datos !== 'object' || Array.isArray(datos)) {
+      throw new ValidacionError('El cuerpo debe ser un objeto JSON');
+    }
+    return datos;
+  }
+
+  // El expediente guardado de la mascota, o uno nuevo (con id exp-<n>) si aún no tiene.
+  #expedienteParaEscribir(mascotaId) {
+    this.#mascotas.buscarPorId(mascotaId);
+    const lista = this.#expedientes.listar();
+    const guardado = lista.find((e) => e.mascotaId === mascotaId);
+    return guardado
+      ? Expediente.desdeJSON(guardado)
+      : new Expediente({ id: this.#generarId('exp', lista), mascotaId });
+  }
+
+  // Si el expediente ya estaba en el archivo lo reemplaza; si no, lo agrega.
+  #guardarExpediente(expediente) {
+    const datos = expediente.toJSON();
+    const existe = this.#expedientes.listar().some((e) => e.id === datos.id);
+    if (existe) this.#expedientes.guardar(datos);
+    else this.#expedientes.agregar(datos);
   }
 
   // <prefijo>-<número más alto + 1>

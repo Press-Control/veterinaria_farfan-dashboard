@@ -9,6 +9,8 @@ import { PATCH as patchCita, PUT as putCita } from '../src/app/api/citas/[id]/ro
 import { PUT as putCliente } from '../src/app/api/clientes/[id]/route.js';
 import { PUT as putMascota } from '../src/app/api/mascotas/[id]/route.js';
 import { PUT as putVeterinario } from '../src/app/api/veterinarios/[id]/route.js';
+import { POST as postConsulta } from '../src/app/api/historial/[mascotaId]/consultas/route.js';
+import { POST as postVacuna } from '../src/app/api/historial/[mascotaId]/vacunas/route.js';
 import { GET as getHistorial } from '../src/app/api/historial/[mascotaId]/route.js';
 
 // Todas las rutas leen y escriben en una copia temporal de data/.
@@ -122,4 +124,24 @@ test('PUT /clientes, /mascotas y /veterinarios responden 200, 400 y 404', async 
   assert.equal((await v.json()).disponible, false);
   assert.equal((await put(putVeterinario, 'vet-1', JSON.stringify({ disponible: 'no' }))).status, 400);
   assert.equal((await put(putVeterinario, 'vet-999', JSON.stringify({}))).status, 404);
+});
+
+test('POST /historial/[mascotaId]/consultas y /vacunas responden 201, 400, 404 y 409', async () => {
+  const post = (POST, id, cuerpo) => POST(json('POST', cuerpo), { params: Promise.resolve({ mascotaId: id }) });
+  const consulta = { citaId: 'cit-5', fecha: '2027-01-05', diagnostico: 'Sano', peso: 3, temperatura: 38, receta: ['Reposo'] };
+  const ok = await post(postConsulta, 'mas-5', JSON.stringify(consulta));
+  assert.equal(ok.status, 201);
+  assert.match((await ok.json()).id, /^con-\d+$/);
+  assert.equal((await post(postConsulta, 'mas-5', JSON.stringify(consulta))).status, 409);
+  assert.equal((await post(postConsulta, 'mas-5', JSON.stringify({ ...consulta, diagnostico: '' }))).status, 400);
+  assert.equal((await post(postConsulta, 'mas-5', 'no es json')).status, 400);
+  assert.equal((await post(postConsulta, 'mas-999', JSON.stringify(consulta))).status, 404);
+  const hist = await getHistorial(new Request(url), { params: Promise.resolve({ mascotaId: 'mas-5' }) });
+  assert.equal((await hist.json()).consultas.length, 1);
+
+  const vacuna = { vacuna: 'Rabia', fechaAplicacion: '2027-01-05', proximaDosis: '2028-01-05', veterinarioId: 'vet-1' };
+  assert.equal((await post(postVacuna, 'mas-6', JSON.stringify(vacuna))).status, 201);
+  assert.equal((await post(postVacuna, 'mas-6', JSON.stringify({ ...vacuna, vacuna: '' }))).status, 400);
+  assert.equal((await post(postVacuna, 'mas-6', JSON.stringify({ ...vacuna, veterinarioId: 'vet-999' }))).status, 404);
+  assert.equal((await post(postVacuna, 'mas-999', JSON.stringify(vacuna))).status, 404);
 });
