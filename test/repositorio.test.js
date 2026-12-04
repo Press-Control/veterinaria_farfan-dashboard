@@ -32,3 +32,12 @@ test('agregar y guardar persisten en el archivo', () => {
   assert.equal(repo.buscarPorId('b').nombre, 'Dos editado');
   assert.throws(() => repo.guardar({ id: 'nada' }), NoEncontradoError);
 });
+
+test('agregar deja JSON válido y no deja el .tmp', () => {
+  const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-'));
+  const archivo = path.join(carpeta, 'datos.json');
+  fs.writeFileSync(archivo, '[]');
+  new Repositorio(archivo).agregar({ id: 'a' });
+  assert.deepEqual(JSON.parse(fs.readFileSync(archivo, 'utf-8')), [{ id: 'a' }]);
+  assert.equal(fs.existsSync(`${archivo}.tmp`), false);
+});

@@ -37,7 +37,10 @@ export class Repositorio {
     return item;
   }
 
+  // Escribe en un .tmp y lo renombra, así un corte no deja el JSON roto.
   #escribir(lista) {
-    fs.writeFileSync(this.#archivo, JSON.stringify(lista, null, 2) + '\n');
+    const temporal = `${this.#archivo}.tmp`;
+    fs.writeFileSync(temporal, JSON.stringify(lista, null, 2) + '\n');
+    fs.renameSync(temporal, this.#archivo);
   }
 }
