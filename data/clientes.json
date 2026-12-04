@@ -1,0 +1,40 @@
+[
+  {
+    "id": "cli-1",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "María",
+    "apellidos": "López Hernández",
+    "telefono": "777 123 4567",
+    "email": "maria.lopez@example.com",
+    "direccion": "Av. Morelos 120, Cuernavaca",
+    "mascotaIds": [
+      "mas-1",
+      "mas-2"
+    ]
+  },
+  {
+    "id": "cli-2",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Jorge",
+    "apellidos": "Ramírez Soto",
+    "telefono": "777 234 5678",
+    "email": "jorge.ramirez@example.com",
+    "direccion": "Calle Hidalgo 45, Jiutepec",
+    "mascotaIds": [
+      "mas-3"
+    ]
+  },
+  {
+    "id": "cli-3",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Ana",
+    "apellidos": "Martínez Cruz",
+    "telefono": "777 345 6789",
+    "email": "ana.martinez@example.com",
+    "direccion": "Privada Las Rosas 8, Temixco",
+    "mascotaIds": [
+      "mas-4",
+      "mas-5"
+    ]
+  }
+]

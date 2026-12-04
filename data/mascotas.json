@@ -1,0 +1,57 @@
+[
+  {
+    "id": "mas-1",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Firulais",
+    "especie": "Perro",
+    "raza": "Labrador",
+    "sexo": "Macho",
+    "fechaNacimiento": "2020-03-14",
+    "peso": 28.5,
+    "duenoId": "cli-1"
+  },
+  {
+    "id": "mas-2",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Michi",
+    "especie": "Gato",
+    "raza": "Doméstico",
+    "sexo": "Hembra",
+    "fechaNacimiento": "2022-07-02",
+    "peso": 4.1,
+    "duenoId": "cli-1"
+  },
+  {
+    "id": "mas-3",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Rocky",
+    "especie": "Perro",
+    "raza": "Chihuahua",
+    "sexo": "Macho",
+    "fechaNacimiento": "2019-11-20",
+    "peso": 2.8,
+    "duenoId": "cli-2"
+  },
+  {
+    "id": "mas-4",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Kiwi",
+    "especie": "Exotico",
+    "raza": "Perico australiano",
+    "sexo": "Hembra",
+    "fechaNacimiento": "2024-01-10",
+    "peso": 0.04,
+    "duenoId": "cli-3"
+  },
+  {
+    "id": "mas-5",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Luna",
+    "especie": "Gato",
+    "raza": "Siamés",
+    "sexo": "Hembra",
+    "fechaNacimiento": "2021-05-30",
+    "peso": 3.6,
+    "duenoId": "cli-3"
+  }
+]

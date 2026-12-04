@@ -1,0 +1,57 @@
+[
+  {
+    "id": "cit-1",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "fechaHora": "2026-12-01T09:30:00",
+    "duracionMin": 30,
+    "mascotaId": "mas-1",
+    "veterinarioId": "vet-1",
+    "servicio": "Vacunacion",
+    "motivo": "Refuerzo de rabia",
+    "estado": "Completada"
+  },
+  {
+    "id": "cit-2",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "fechaHora": "2026-12-01T11:00:00",
+    "duracionMin": 30,
+    "mascotaId": "mas-2",
+    "veterinarioId": "vet-1",
+    "servicio": "ConsultaGeneral",
+    "motivo": "Pérdida de apetito",
+    "estado": "Confirmada"
+  },
+  {
+    "id": "cit-3",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "fechaHora": "2026-12-01T12:00:00",
+    "duracionMin": 90,
+    "mascotaId": "mas-3",
+    "veterinarioId": "vet-2",
+    "servicio": "Cirugia",
+    "motivo": "Limpieza dental con anestesia",
+    "estado": "Pendiente"
+  },
+  {
+    "id": "cit-4",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "fechaHora": "2026-12-01T16:00:00",
+    "duracionMin": 45,
+    "mascotaId": "mas-4",
+    "veterinarioId": "vet-3",
+    "servicio": "ConsultaGeneral",
+    "motivo": "Revisión de plumaje",
+    "estado": "Cancelada"
+  },
+  {
+    "id": "cit-5",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "fechaHora": "2026-12-02T10:00:00",
+    "duracionMin": 60,
+    "mascotaId": "mas-5",
+    "veterinarioId": "vet-1",
+    "servicio": "Estetica",
+    "motivo": "Baño y corte",
+    "estado": "Pendiente"
+  }
+]

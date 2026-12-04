@@ -1,0 +1,88 @@
+[
+  {
+    "id": "exp-1",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "mascotaId": "mas-1",
+    "alergias": [
+      "Penicilina"
+    ],
+    "consultas": [
+      {
+        "id": "con-1",
+        "fechaCreacion": "2026-11-01T09:00:00",
+        "citaId": "cit-1",
+        "fecha": "2026-12-01",
+        "diagnostico": "Sano; se aplica refuerzo",
+        "peso": 28.5,
+        "temperatura": 38.6,
+        "receta": []
+      },
+      {
+        "id": "con-2",
+        "fechaCreacion": "2026-11-01T09:00:00",
+        "citaId": "cit-0",
+        "fecha": "2026-08-12",
+        "diagnostico": "Otitis externa leve",
+        "peso": 27.9,
+        "temperatura": 39.1,
+        "receta": [
+          "Otomax · 5 gotas · cada 12 h · 7 días"
+        ]
+      }
+    ],
+    "vacunas": [
+      {
+        "id": "vac-1",
+        "fechaCreacion": "2026-11-01T09:00:00",
+        "vacuna": "Rabia",
+        "fechaAplicacion": "2026-12-01",
+        "proximaDosis": "2027-12-01",
+        "veterinarioId": "vet-1"
+      },
+      {
+        "id": "vac-2",
+        "fechaCreacion": "2026-11-01T09:00:00",
+        "vacuna": "Parvovirus",
+        "fechaAplicacion": "2025-10-05",
+        "proximaDosis": "2026-10-05",
+        "veterinarioId": "vet-1"
+      }
+    ]
+  },
+  {
+    "id": "exp-2",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "mascotaId": "mas-2",
+    "alergias": [],
+    "consultas": [],
+    "vacunas": [
+      {
+        "id": "vac-3",
+        "fechaCreacion": "2026-11-01T09:00:00",
+        "vacuna": "Triple felina",
+        "fechaAplicacion": "2026-03-15",
+        "proximaDosis": "2027-03-15",
+        "veterinarioId": "vet-1"
+      }
+    ]
+  },
+  {
+    "id": "exp-4",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "mascotaId": "mas-4",
+    "alergias": [],
+    "consultas": [
+      {
+        "id": "con-3",
+        "fechaCreacion": "2026-11-01T09:00:00",
+        "citaId": "cit-x",
+        "fecha": "2026-06-20",
+        "diagnostico": "Control general sin hallazgos",
+        "peso": 0.04,
+        "temperatura": 41.5,
+        "receta": []
+      }
+    ],
+    "vacunas": []
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "vet-1",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Laura",
+    "apellidos": "Farfán Ortiz",
+    "cedula": "12345678",
+    "especialidad": "Medicina general",
+    "horario": "Lun–Vie 9:00–17:00",
+    "disponible": true
+  },
+  {
+    "id": "vet-2",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Ricardo",
+    "apellidos": "Gómez Ávila",
+    "cedula": "23456789",
+    "especialidad": "Cirugía",
+    "horario": "Lun–Sáb 10:00–18:00",
+    "disponible": false
+  },
+  {
+    "id": "vet-3",
+    "fechaCreacion": "2026-11-01T09:00:00",
+    "nombre": "Sofía",
+    "apellidos": "Reyes Luna",
+    "cedula": "34567890",
+    "especialidad": "Animales exóticos",
+    "horario": "Mar–Sáb 9:00–15:00",
+    "disponible": true
+  }
+]
